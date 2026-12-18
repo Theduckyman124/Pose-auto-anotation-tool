@@ -1,0 +1,19 @@
+FROM python:3.10.16-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    CUDA_VISIBLE_DEVICES="" MPLCONFIGDIR=/tmp/matplotlib YOLO_CONFIG_DIR=/tmp/ultralytics
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential libglib2.0-0 libgl1 libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY requirements-api.txt requirements-test.txt ./
+RUN pip install setuptools==75.8.0 wheel==0.45.1 ninja==1.11.1.3 numpy==1.26.4 && \
+    pip install torch==2.1.2+cpu torchvision==0.16.2+cpu --index-url https://download.pytorch.org/whl/cpu
+RUN MAX_JOBS=2 MMCV_WITH_OPS=1 FORCE_CUDA=0 pip install --no-build-isolation mmcv==2.1.0
+RUN pip install -r requirements-api.txt -r requirements-test.txt
+COPY backend backend
+COPY configs configs
+COPY scripts scripts
+COPY tests tests
+RUN useradd --uid 10001 --create-home app && mkdir weights outputs datasets && chown -R app:app /app
+USER app
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

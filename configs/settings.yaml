@@ -1,0 +1,12 @@
+detection_confidence: 0.15
+nms_threshold: 0.6
+detector_resolution: 1280
+keypoint_confidence: 0.3
+bbox_padding: 0.25
+fusion_threshold: 0.05
+max_file_mb: 30
+max_batch_images: 100
+max_batch_mb: 300
+max_image_pixels: 40000000
+max_zip_ratio: 100
+max_people: 100

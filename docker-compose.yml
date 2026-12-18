@@ -1,0 +1,45 @@
+services:
+  model-downloader:
+    build:
+      context: .
+      dockerfile: Dockerfile.models
+    environment:
+      WEIGHTS_DIR: /app/weights
+    volumes:
+      - model-weights:/app/weights
+    restart: "no"
+  pose-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      CPU_THREADS: ${CPU_THREADS:-0}
+      PRELOAD_MODELS: ${PRELOAD_MODELS:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8501}
+    volumes:
+      - model-weights:/app/weights
+      - annotation-outputs:/app/outputs
+    depends_on:
+      model-downloader:
+        condition: service_completed_successfully
+    healthcheck:
+      start_period: 10m
+    restart: unless-stopped
+    stop_grace_period: 30s
+  pose-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    ports:
+      - "${UI_PORT:-8501}:8501"
+    environment:
+      API_URL: http://pose-api:8000
+    depends_on:
+      pose-api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  model-weights:
+  annotation-outputs:
